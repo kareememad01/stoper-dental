@@ -247,7 +247,7 @@ function patientListHTML(){
 function renderAdmin(){
   if(!configured){ $('#app').innerHTML=headerHTML()+'<main class="wrap"><div class="panel login-box"><div class="big">⚙️</div><h2>النظام غير مربوط بـ Firebase بعد</h2><p class="hint">أكمل إعداد Firebase في ملف app.js.</p></div></main>'+footerHTML(); return; }
   if(!authReady){ $('#app').innerHTML=headerHTML()+'<main class="wrap"><div class="loading"><div class="spinner"></div>جاري التحقق من تسجيل الدخول…</div></main>'+footerHTML(); return; }  if(!user){
-    $('#app').innerHTML=headerHTML()+'<main class="wrap"><div class="panel login-box"><div class="big">🦷</div><h2>لوحة تحكم العيادة</h2><p class="hint">سجّل الدخول بحساب جوجل الخاص بإدارة العيادة فقط.</p><button class="btn block" data-action="login">🔐 تسجيل الدخول بجوجل</button><p class="hint">الحساب المصرّح: '+ADMIN_EMAIL+'</p></div></main>'+footerHTML(); return;
+    $('#app').innerHTML=headerHTML()+'<main class="wrap"><div class="panel login-box"><div class="big">🦷</div><h2>لوحة تحكم العيادة</h2><p class="hint">سجّل الدخول بحساب جوجل الخاص بإدارة العيادة فقط.</p><button class="btn block" data-action="login">🔐 تسجيل الدخول بجوجل</button><p class="hint">📱 من الموبايل: افتح الرابط في متصفح Chrome أو Safari مباشرة (ليس داخل واتساب أو فيسبوك) حتى يعمل تسجيل دخول جوجل.</p><p class="hint">الحساب المصرّح: '+ADMIN_EMAIL+'</p></div></main>'+footerHTML(); return;
   }
   if(!isAdmin){
     $('#app').innerHTML=headerHTML()+'<main class="wrap"><div class="panel login-box"><div class="big">🚫</div><h2>هذا الحساب غير مصرّح</h2><p class="hint">أنت مسجل بـ '+esc(user.email)+'، والإدارة مقصورة على '+ADMIN_EMAIL+'.</p><button class="btn ghost" data-action="logout">تسجيل الخروج</button></div></main>'+footerHTML(); return;
@@ -385,7 +385,7 @@ document.addEventListener('click', async e=>{
     else if(a==='pick-service'){ sel.serviceId=id; lastBooking=null; render(); document.getElementById('book')?.scrollIntoView({behavior:'smooth'}); }
     else if(a==='pick-doctor'){ sel.doctorId=id; sel.time=''; subscribeSlots(); render(); document.getElementById('book')?.scrollIntoView({behavior:'smooth'}); }
     else if(a==='pick-time'){ sel.time=id; render(); }
-    else if(a==='login'){ const provider=new GoogleAuthProvider(); if(/Android|iPhone|iPad|Mobi/i.test(navigator.userAgent)){ await signInWithRedirect(auth,provider); } else { try{ await signInWithPopup(auth,provider); }catch(err){ if(err.code==='auth/popup-blocked'||err.code==='auth/cancelled-popup-request') await signInWithRedirect(auth,provider); else throw err; } } }
+    else if(a==='login'){ const provider=new GoogleAuthProvider(); provider.setCustomParameters({prompt:'select_account'}); try{ await signInWithPopup(auth,provider); }catch(err){ if(err.code==='auth/popup-blocked'||err.code==='auth/cancelled-popup-request'||err.code==='auth/operation-not-supported-in-this-environment'){ toast('جاري تحويلك لتسجيل الدخول بجوجل…'); await signInWithRedirect(auth,provider); } else throw err; } }
     else if(a==='logout'){ await signOut(auth); }
     else if(a==='tab'){ adminTab=id; if(id!=='settings') settingsDraft=null; render(); }
     else if(a==='seed') await seedData();
