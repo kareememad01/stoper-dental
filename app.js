@@ -60,6 +60,22 @@ function fmtTime(t){ if(!t) return ''; const [h,m]=t.split(':').map(Number); con
 function money(n){ return Number(n||0).toLocaleString('ar-EG') + ' جنيه'; }
 function normDigits(s){ return String(s||'').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^0-9]/g,''); }
 function waNum(phone){ let d = normDigits(phone); if(d.startsWith('00')) d=d.slice(2); if(d.startsWith('0')) d='20'+d.slice(1); else if(d.length===10 && d.startsWith('1')) d='20'+d; return d; }
+
+// In-page confirmation (native confirm() is unreliable in some embedded browsers)
+let confirmBypass = false, lastConfirmData = null;
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-action]');
+  if (el && ['seed','bk-cancel','bk-delete','patient-delete','del-treatment','del-payment','service-delete','doctor-delete'].includes(el.dataset.action)) lastConfirmData = { ...el.dataset };
+}, true);
+window.confirm = (msg) => {
+  if (confirmBypass) { confirmBypass = false; return true; }
+  openModal('<h3>⚠️ تأكيد</h3><p style="font-weight:800">' + esc(msg) + '</p><div class="actions" style="margin-top:16px"><button class="btn danger" id="confirmYes">نعم، تأكيد</button><button class="btn ghost" data-action="close-modal">إلغاء</button></div>');
+  document.getElementById('confirmYes').onclick = () => {
+    closeModal(); confirmBypass = true;
+    if (lastConfirmData) { const b = document.createElement('button'); Object.assign(b.dataset, lastConfirmData); b.style.display = 'none'; document.body.appendChild(b); b.click(); b.remove(); }
+  };
+  return false;
+};
 function waLink(phone,msg){ return 'https://wa.me/'+waNum(phone)+'?text='+encodeURIComponent(msg); }
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),3400); }
 function effServices(){ return (services.length?services:sampleServices).filter(s=>s.active!==false).sort((a,b)=>(a.order||0)-(b.order||0)); }
