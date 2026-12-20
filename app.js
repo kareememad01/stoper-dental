@@ -4,12 +4,12 @@ import { getFirestore, collection, doc, onSnapshot, query, where, addDoc, setDoc
 
 // ====== إعدادات Firebase (مفاتيح ويب عامة، الحماية من قواعد Firestore) ======
 const firebaseConfig = {
-  apiKey: 'REPLACE_API_KEY',
-  authDomain: 'REPLACE_PROJECT.firebaseapp.com',
-  projectId: 'REPLACE_PROJECT',
-  storageBucket: 'REPLACE_PROJECT.firebasestorage.app',
-  messagingSenderId: 'REPLACE_SENDER',
-  appId: 'REPLACE_APP_ID'
+  apiKey: 'AIzaSyCtnO15RtuNUaBN_Ey-V65ZJtx65N46Ki0',
+  authDomain: 'stoper-dental.firebaseapp.com',
+  projectId: 'stoper-dental',
+  storageBucket: 'stoper-dental.firebasestorage.app',
+  messagingSenderId: '1077117579876',
+  appId: '1:1077117579876:web:8a41f572aff666bd632571'
 };
 const ADMIN_EMAIL = 'kareememad12007925@gmail.com';
 const configured = !firebaseConfig.apiKey.includes('REPLACE');
