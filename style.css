@@ -60,6 +60,38 @@ img{max-width:100%}
 .hero-cta .btn{padding:15px 28px;font-size:17px}
 .badges{display:flex;gap:9px;flex-wrap:wrap;margin-top:28px}
 .badges span{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.26);backdrop-filter:blur(8px);padding:7px 14px;border-radius:999px;font-weight:800;font-size:13px;color:#eaf9fc}
+
+/* ===== Award polish layer ===== */
+html{scroll-padding-top:88px}
+body{font-variant-numeric:tabular-nums;text-rendering:optimizeLegibility}
+@keyframes fadeUp{from{opacity:.35;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+.hero{min-height:560px;display:flex;align-items:center}
+.hero h1{text-shadow:0 4px 34px rgba(0,0,0,.35)}
+.hero .badges span{transition:.2s}.hero .badges span:hover{background:rgba(255,255,255,.22);transform:translateY(-2px)}
+.trust-item{transition:transform .2s}.trust-item:hover{transform:translateY(-3px)}
+.sec-head h2{position:relative;padding-bottom:12px}
+.sec-head h2::after{content:'';position:absolute;bottom:0;inset-inline-start:0;width:68px;height:4.5px;border-radius:99px;background:var(--grad)}
+.grid .card:nth-child(2){animation-delay:.05s}.grid .card:nth-child(3){animation-delay:.1s}.grid .card:nth-child(4){animation-delay:.15s}.grid .card:nth-child(5){animation-delay:.2s}.grid .card:nth-child(6){animation-delay:.25s}
+.pick.sel::after{animation:pop .35s cubic-bezier(.2,.9,.3,1.4) both}
+.btn{position:relative;overflow:hidden}
+.btn::after{content:'';position:absolute;top:0;bottom:0;width:44%;inset-inline-start:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-18deg);transition:inset-inline-start .55s ease;pointer-events:none}
+.btn:hover::after{inset-inline-start:120%}
+.panel{position:relative}
+.panel::before{content:'';position:absolute;top:0;inset-inline:26px;height:4px;border-radius:0 0 99px 99px;background:var(--grad)}
+.slot.sel{transform:scale(1.04)}
+.success{position:relative;padding-inline-start:66px;font-size:16.5px;line-height:1.85;box-shadow:0 16px 34px -18px rgba(21,128,61,.55)}
+.success::before{content:'✔';position:absolute;inset-inline-start:16px;top:16px;width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#15803d,#22c55e);color:#fff;display:grid;place-items:center;font-size:19px;font-weight:1000;animation:pop .45s cubic-bezier(.2,.9,.3,1.4) both}
+.admin-head{background-image:radial-gradient(rgba(255,255,255,.14) 1.2px,transparent 1.3px),radial-gradient(640px 300px at 105% -40%,rgba(34,211,238,.4),transparent 60%),linear-gradient(135deg,var(--navy),var(--teal));background-size:22px 22px,auto,auto}
+.tabs{position:sticky;top:68px;z-index:30;background:rgba(243,248,250,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:0 0 18px 18px}
+.stat{position:relative;overflow:hidden}
+.stat::after{position:absolute;inset-inline-end:14px;top:12px;font-size:25px;opacity:.9}
+.stat:nth-child(1)::after{content:'📅'}.stat:nth-child(2)::after{content:'⏳'}.stat:nth-child(3)::after{content:'🔜'}.stat:nth-child(4)::after{content:'🗂️'}.stat:nth-child(5)::after{content:'💰'}
+.stat:nth-child(2){border-top-color:#f59e0b}.stat:nth-child(3){border-top-color:#38bdf8}.stat:nth-child(4){border-top-color:#2dd4bf}.stat:nth-child(5){border-top-color:#22c55e}
+.item{border-inline-start:4px solid var(--cyan)}
+footer{box-shadow:inset 0 4px 0 var(--cyan)}
+.login-box .big{display:inline-grid;place-items:center;width:96px;height:96px;border-radius:30px;background:linear-gradient(135deg,var(--mint),var(--mint2));box-shadow:var(--shadow-sm);margin-bottom:8px}
+@media(max-width:640px){.hero{min-height:0}.tabs{top:62px}.success{padding-inline-start:60px}}
 /* Trust strip */
 .trust{margin:-34px auto 0;position:relative;z-index:3}
 .trust-in{background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);display:grid;grid-template-columns:repeat(4,1fr);padding:8px}
@@ -207,3 +239,15 @@ footer a:hover{color:var(--aqua)}
   .step{font-size:13.5px;padding:7px 12px 7px 9px}
 }
 @media(min-width:641px){.overlay{align-items:center;padding:20px}.modal{border-radius:28px}}
+
+/* Final overrides (must win cascade) */
+.success{padding-inline-start:66px}
+.tabs{position:sticky;top:68px;z-index:30;background:rgba(243,248,250,.9);backdrop-filter:blur(12px)}
+.item{border-inline-start:4px solid var(--cyan)}
+.stat{position:relative;overflow:hidden}
+.stat::after{position:absolute;inset-inline-end:14px;top:12px;font-size:25px}
+.stat:nth-child(1)::after{content:'📅'}.stat:nth-child(2)::after{content:'⏳'}.stat:nth-child(3)::after{content:'🔜'}.stat:nth-child(4)::after{content:'🗂️'}.stat:nth-child(5)::after{content:'💰'}
+.sec-head h2{position:relative;padding-bottom:12px}
+.sec-head h2::after{content:'';position:absolute;bottom:0;inset-inline-start:0;width:68px;height:4.5px;border-radius:99px;background:var(--grad)}
+.panel{position:relative}.panel::before{content:'';position:absolute;top:0;inset-inline:26px;height:4px;border-radius:0 0 99px 99px;background:var(--grad)}
+@media(max-width:640px){.tabs{top:62px}.success{padding-inline-start:60px}.hero{min-height:0}}
