@@ -1,5 +1,5 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { getFirestore, collection, doc, onSnapshot, query, where, addDoc, setDoc, updateDoc, deleteDoc, runTransaction, writeBatch, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 // ====== إعدادات Firebase (مفاتيح ويب عامة، الحماية من قواعد Firestore) ======
@@ -44,7 +44,7 @@ const STATUS = { pending: 'بانتظار التأكيد', confirmed: 'مؤكد'
 
 let settings = { ...defaultSettings }, services = [], doctors = [], bookings = [], patients = [];
 let loaded = { services: false, doctors: false };
-let user = null, isAdmin = false, adminUnsubs = [], slotUnsub = null;
+let user = null, isAdmin = false, authReady = false, adminUnsubs = [], slotUnsub = null;
 let sel = { serviceId: '', doctorId: '', date: todayStr(), time: '' };
 let form = { name: '', phone: '', notes: '' };
 let lastBooking = null, bookError = '';
@@ -113,8 +113,8 @@ function subscribeSlots(){
 
 function renderPublic(){
   const svcs=effServices(), docs=effDoctors();
-  if(!sel.serviceId && svcs[0]) sel.serviceId=svcs[0].id;
-  if(!sel.doctorId && docs[0]){ sel.doctorId=docs[0].id; subscribeSlots(); }
+  if(!svcs.find(s=>s.id===sel.serviceId) && svcs[0]) sel.serviceId=svcs[0].id;
+  if(!docs.find(d=>d.id===sel.doctorId) && docs[0]){ sel.doctorId=docs[0].id; sel.time=''; subscribeSlots(); }
   const svc=svcs.find(s=>s.id===sel.serviceId), docSel=docs.find(d=>d.id===sel.doctorId);
   const dayOff = sel.date && (settings.daysOff||[]).includes(new Date(sel.date+'T12:00:00').getDay());
   const now=new Date();
@@ -131,17 +131,17 @@ function renderPublic(){
   + '<span class="eyebrow">🦷 STOPER Dental — حجز أونلاين</span><h1>'+esc(settings.clinicName)+'</h1><p>'+esc(settings.tagline||'')+'</p>'
   + '<div class="hero-cta"><a class="btn" href="#book">📅 احجز موعدك الآن</a><a class="btn wa" target="_blank" rel="noopener" href="'+waLink(settings.whatsapp,'مرحباً، أريد الاستفسار عن موعد في '+settings.clinicName)+'">💬 واتساب العيادة</a></div>'
   + '<div class="badges"><span>⏰ '+fmtTime(settings.openTime)+' – '+fmtTime(settings.closeTime)+'</span><span>📍 '+esc(settings.address||'')+'</span><span>✔ بدون تسجيل حساب</span></div>'
-  + '</div></div></section>'
+  + '</div></div></section>'   + '<div class="wrap trust"><div class="trust-in">'   + '<div class="trust-item"><span class="ic">🛡️</span><div><b>تعقيم كامل</b><span>أدوات معقمة لكل مريض</span></div></div>'   + '<div class="trust-item"><span class="ic">💎</span><div><b>أسعار واضحة</b><span>السعر ظاهر قبل الحجز</span></div></div>'   + '<div class="trust-item"><span class="ic">📅</span><div><b>حجز فوري</b><span>بدون إنشاء حساب</span></div></div>'   + '<div class="trust-item"><span class="ic">💬</span><div><b>تذكير واتساب</b><span>لن يفوتك موعدك</span></div></div>'   + '</div></div>'
   + '<main class="wrap">'
   + (usingSample()?'<div class="notice">⚠️ هذه بيانات تجريبية للعرض. سجّل دخول الإدارة واضغط «إضافة البيانات التجريبية» لتفعيل الحجز الحقيقي، ثم عدّلها من لوحة التحكم.</div>':'')
-  + '<section id="services"><div class="sec-head"><h2>خدماتنا</h2><p>اختر الخدمة المناسبة لتبدأ الحجز</p></div><div class="grid">'
+  + '<section id="services"><div class="sec-head"><div class="sec-eyebrow">خدمات العيادة</div><h2>خدماتنا</h2><p>اختر الخدمة المناسبة لتبدأ الحجز</p></div><div class="grid">'
   + svcs.map(s=>'<button type="button" class="card pick'+(sel.serviceId===s.id?' sel':'')+'" data-action="pick-service" data-id="'+esc(s.id)+'"><img src="'+esc(s.image||IMG.clinic)+'" alt="'+esc(s.name)+'" loading="lazy"><div class="pad"><h3>'+esc(s.name)+'</h3><p>'+esc(s.desc||'')+'</p><div class="meta"><span class="chip price">'+money(s.price)+'</span><span class="chip">⏱ '+Number(s.duration||30).toLocaleString('ar-EG')+' دقيقة</span>'+(sel.serviceId===s.id?'<span class="chip">✔ مختارة</span>':'')+'</div></div></button>').join('')
   + '</div></section>'
-  + '<section id="doctors"><div class="sec-head"><h2>أطباؤنا</h2><p>اختر الطبيب الذي تفضّله</p></div><div class="grid">'
+  + '<section id="doctors"><div class="sec-head"><div class="sec-eyebrow">فريق العيادة</div><h2>أطباؤنا</h2><p>اختر الطبيب الذي تفضّله</p></div><div class="grid">'
   + docs.map(d=>'<button type="button" class="card pick doc-card'+(sel.doctorId===d.id?' sel':'')+'" data-action="pick-doctor" data-id="'+esc(d.id)+'"><img src="'+esc(d.image||IMG.docM)+'" alt="'+esc(d.name)+'" loading="lazy"><h3>'+esc(d.name)+'</h3><p>'+esc(d.title||'')+'</p><div class="meta" style="justify-content:center"><span class="chip">'+esc(d.specialty||'طب أسنان')+'</span>'+(sel.doctorId===d.id?'<span class="chip">✔ مختار</span>':'')+'</div></button>').join('')
   + '</div></section></main>'
   + '<section class="booking" id="book"><div class="wrap"><div class="sec-head"><h2>احجز موعدك 📅</h2><p>اختر اليوم والوقت المتاح، وسيُحفظ حجزك فوراً ويُفتح واتساب لتأكيده مع العيادة.</p></div>'
-  + '<div class="book-grid"><form class="panel" id="bookForm"><h3>بيانات الحجز</h3>'
+  + '<div class="steps"><span class="step"><i>١</i> اختر الخدمة</span><span class="step"><i>٢</i> الطبيب والوقت</span><span class="step"><i>٣</i> بياناتك وتأكيد واتساب</span></div>'  + '<div class="book-grid"><form class="panel" id="bookForm"><h3>بيانات الحجز</h3>'
   + '<label>الخدمة</label><select id="bkService">'+svcs.map(s=>'<option value="'+esc(s.id)+'"'+(sel.serviceId===s.id?' selected':'')+'>'+esc(s.name)+' — '+money(s.price)+'</option>').join('')+'</select>'
   + '<label>الطبيب</label><select id="bkDoctor">'+docs.map(d=>'<option value="'+esc(d.id)+'"'+(sel.doctorId===d.id?' selected':'')+'>'+esc(d.name)+' — '+esc(d.specialty||'')+'</option>').join('')+'</select>'
   + '<label>اليوم</label><input type="date" id="bkDate" min="'+todayStr()+'" value="'+esc(sel.date)+'">'
@@ -246,7 +246,7 @@ function patientListHTML(){
 
 function renderAdmin(){
   if(!configured){ $('#app').innerHTML=headerHTML()+'<main class="wrap"><div class="panel login-box"><div class="big">⚙️</div><h2>النظام غير مربوط بـ Firebase بعد</h2><p class="hint">أكمل إعداد Firebase في ملف app.js.</p></div></main>'+footerHTML(); return; }
-  if(!user){
+  if(!authReady){ $('#app').innerHTML=headerHTML()+'<main class="wrap"><div class="loading"><div class="spinner"></div>جاري التحقق من تسجيل الدخول…</div></main>'+footerHTML(); return; }  if(!user){
     $('#app').innerHTML=headerHTML()+'<main class="wrap"><div class="panel login-box"><div class="big">🦷</div><h2>لوحة تحكم العيادة</h2><p class="hint">سجّل الدخول بحساب جوجل الخاص بإدارة العيادة فقط.</p><button class="btn block" data-action="login">🔐 تسجيل الدخول بجوجل</button><p class="hint">الحساب المصرّح: '+ADMIN_EMAIL+'</p></div></main>'+footerHTML(); return;
   }
   if(!isAdmin){
@@ -385,7 +385,7 @@ document.addEventListener('click', async e=>{
     else if(a==='pick-service'){ sel.serviceId=id; lastBooking=null; render(); document.getElementById('book')?.scrollIntoView({behavior:'smooth'}); }
     else if(a==='pick-doctor'){ sel.doctorId=id; sel.time=''; subscribeSlots(); render(); document.getElementById('book')?.scrollIntoView({behavior:'smooth'}); }
     else if(a==='pick-time'){ sel.time=id; render(); }
-    else if(a==='login'){ await signInWithPopup(auth, new GoogleAuthProvider()); }
+    else if(a==='login'){ const provider=new GoogleAuthProvider(); if(/Android|iPhone|iPad|Mobi/i.test(navigator.userAgent)){ await signInWithRedirect(auth,provider); } else { try{ await signInWithPopup(auth,provider); }catch(err){ if(err.code==='auth/popup-blocked'||err.code==='auth/cancelled-popup-request') await signInWithRedirect(auth,provider); else throw err; } } }
     else if(a==='logout'){ await signOut(auth); }
     else if(a==='tab'){ adminTab=id; if(id!=='settings') settingsDraft=null; render(); }
     else if(a==='seed') await seedData();
@@ -481,6 +481,6 @@ if(configured){
   onSnapshot(doc(db,'settings','clinic'), s=>{ if(s.exists()) settings={...defaultSettings,...s.data()}; render(); }, ()=>render());
   onSnapshot(collection(db,'services'), s=>{ services=s.docs.map(d=>({id:d.id,...d.data()})); loaded.services=true; render(); }, ()=>{ loaded.services=true; render(); });
   onSnapshot(collection(db,'doctors'), s=>{ doctors=s.docs.map(d=>({id:d.id,...d.data()})); loaded.doctors=true; if(!sel.doctorId&&effDoctors()[0]){ sel.doctorId=effDoctors()[0].id; subscribeSlots(); } render(); }, ()=>render());
-  onAuthStateChanged(auth, u=>{ user=u; isAdmin=!!u && u.email===ADMIN_EMAIL && u.emailVerified; if(isAdmin) startAdminListeners(); else stopAdminListeners(); render(); });
+  onAuthStateChanged(auth, u=>{ user=u; authReady=true; isAdmin=!!u && u.email===ADMIN_EMAIL && u.emailVerified; if(isAdmin) startAdminListeners(); else stopAdminListeners(); render(); });
 }
 render();
